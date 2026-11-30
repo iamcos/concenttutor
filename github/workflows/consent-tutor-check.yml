@@ -1,0 +1,35 @@
+name: Consent Tutor — Pages check
+# Runs on push + daily cron backup check (【entity-GitHub¦canonical_name=GitHub】 Free).
+# Does NOT change TELEGRAM_ENABLED. It only validates.
+# To enable Telegram: change ONE line in index.html (see TELEGRAM_TOGGLE_PROMPT.md) and push.
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'telegram-adapter.js']
+  schedule:
+    - cron: '0 3 * * *'  # daily 03:00 UTC — backup check
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check files exist
+        run: |
+          test -f index.html || (echo "index.html missing" && exit 1)
+          test -f telegram-adapter.js || echo "telegram-adapter.js not yet uploaded (browser mode only)"
+          echo "files ok"
+      - name: No secrets / no bot token
+        run: |
+          ! grep -R -i -E "bot[0-9]+:|telegram.*token|api_key|sk-" index.html telegram-adapter.js || (echo "possible secret found" && exit 1)
+          echo "no secrets"
+      - name: Version + title check
+        run: |
+          grep -q "Consent Tutor" index.html
+          grep -q "V36" index.html || echo "warning: V36 badge not found"
+          echo "title ok"
+      - name: Offline check — no unexpected external scripts (except Telegram adapter when enabled)
+        run: |
+          ! grep -E "src=\"http" index.html | grep -v "telegram-adapter" || echo "note: external script found, review manually"
+          echo "offline check done"
