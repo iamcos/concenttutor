@@ -1,0 +1,71 @@
+# Consent Tutor — How to Import a New Story into the App — V40
+
+You have ONE file: index.html. A new story goes INTO that file. No server, no database, no second file.
+
+## What you need
+- index.html (V40) — the app
+- A story JSON from PROMPT-STORY-GENERATION.txt — one JSON object, 16 scenes (or 22 for flagship)
+- A text editor (VS Code, or GitHub web editor). No build step.
+
+## Step 1 — Generate
+1. Copy PROMPT-STORY-GENERATION.txt into a new chat / agent.
+2. Tell it: “Write ONE story: [title, cast, setting]. 16 scenes, Fri–Tue, two perspectives.”
+3. It returns ONE JSON object. Save it as story-new.json (for checking only, do not upload this file to the repo).
+
+## Step 2 — Validate (do not skip)
+Check the JSON by eye + a validator (jsonlint.com, or VS Code):
+- [ ] It is valid JSON. No trailing commas.
+- [ ] 16 scenes, Fri → Tue, in order.
+- [ ] Every choice.next points to a real scene id or ending id.
+- [ ] Every scene has bodyEn/bodyRu, somaticEn/somaticRu, choices (2-3).
+- [ ] Russian is all Cyrillic, no translit.
+- [ ] No choice label contains its type (“Clean boundary: …” is forbidden).
+- [ ] No “5–10 minutes” in text.
+
+If any check fails, ask the generator to fix that one thing, with exact-match replacement (see Step 3).
+
+## Step 3 — Convert to app shape
+The app does NOT read raw prompt JSON directly. It reads:
+- CT_NEW_STORY (flagship only) — shape: {id, version, titleEn/Ru, castEn/Ru, dynamicEn/Ru, summaryEn/Ru, scenes: [...]}
+- STORIES array (all other stories) — each entry: {id, titleEn/Ru, castEn/Ru, dynamicEn/Ru, summaryEn/Ru, scenes: [...]}
+
+Your prompt JSON already matches STORIES entry shape, except:
+- Add "version": "1.0.0" if it is the flagship.
+- Keep scene fields as-is: id, day, time, perspective, headingEn/Ru, bodyEn/Ru, somaticEn/Ru, patternEn/Ru, choices[] with id/labelEn/Ru/next/effects/delta/feedbackEn/Ru/dynamicEn/Ru/dynamicId/subEn/Ru.
+- If your generator used different field names (e.g. textEn instead of bodyEn), rename them to bodyEn/bodyRu before pasting. Do not rename in the app.
+
+Converter rule: one story = one JSON block, replace-by-id.
+- If you are ADDING a story: append its JSON object to STORIES array (after the last story, before the closing ]), with a comma after the previous story.
+- If you are REPLACING a story: find its exact id ("id": "your_story_id") and replace ONLY that whole JSON block, from { to its matching }, with the new block. Use exact-match find, not “replace all”.
+- Never edit two stories at once. One story, one paste, one test.
+
+## Step 4 — Paste into index.html
+1. Open index.html in your editor. Search for: STORIES = [
+2. For a new story: scroll to the end of STORIES array, add a comma + your new story JSON.
+3. For a replacement: search for its "id": "...", select the whole story object, paste the new one over it.
+4. Save. Do NOT change TELEGRAM_ENABLED, V36 People, V37 Picker, or Principles. Those are single-source.
+
+## Step 5 — Test locally (before uploading)
+1. Open the edited index.html in a mobile browser (or Chrome → Device Toolbar → mobile).
+2. Check: header says V40, Opening shows ONE “Consent Tutor”.
+3. Go to Stories → find your new story → Enter Scene.
+4. Play 3-4 scenes: tap a phrase → 2-option picker under line → Continue → stats move in People bar after commit.
+5. Switch EN → RU: all choices in Cyrillic, no translit, no English leaking.
+6. Play to an ending. Check at least 2 different endings are reachable.
+7. If the app is blank: your JSON has a syntax error. Undo the paste, re-validate, paste again.
+
+## Step 6 — Upload to GitHub Pages
+1. Repo: iamcos/concenttutor. Upload / replace index.html only.
+2. Delete telegram.html if it is still there (V40 does not need it).
+3. Wait for Pages deploy. Hard-refresh https://iamcos.github.io/concenttutor/index.html
+4. Repeat Step 5 on the live URL.
+
+## Troubleshooting
+- Blank page → JSON syntax error. Check commas, brackets, quotes.
+- Picker shows 1 or 4 options → story has wrong dynamicId. Fix dynamicId to one of the 10 allowed ids.
+- Russian shows English → missing labelRu / bodyRu. Fill all Ru fields.
+- Story does not appear in list → you pasted outside STORIES array, or missing comma before it.
+- Two “Consent Tutor” titles again → you pasted an old V37 file. Use V40 index.html only.
+
+## Quick checklist to send to an agent
+“Import this story JSON into Consent Tutor V40 index.html. Replace-by-id, exact-match only. Do not change Principles, People, Picker, Telegram, or hero. Return the full updated index.html as one file.”
