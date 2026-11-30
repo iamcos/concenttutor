@@ -1,11 +1,5 @@
 # Consent Tutor — V40
 
-One file. One name block. One People engine. One picker.
-
-Live: https://iamcos.github.io/concenttutor/index.html
-Repo: iamcos/concenttutor
-File: index.html only. Delete telegram.html — it is no longer needed.
-
 ## What it is
 Consent Tutor is a practice space for consent, boundaries, autonomy, coercive control, and repair.
 You play small, ordinary scenes — kitchen, door, walk, plans — and you choose a line or a small action.
